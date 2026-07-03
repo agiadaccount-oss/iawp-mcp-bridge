@@ -28,8 +28,10 @@ const dateShape = {
     .describe("End date YYYY-MM-DD (default: today)")
 };
 
+// Plain string (validated at call time) so adding/removing sites never
+// requires clients to refresh the cached tool schema.
 const siteShape = {
-  site: z.enum(Object.keys(config.sites)).describe("Which website to query")
+  site: z.string().describe("Which website to query. Use list_sites to see valid names.")
 };
 
 function json(data) {
