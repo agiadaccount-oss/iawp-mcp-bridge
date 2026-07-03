@@ -1,0 +1,10 @@
+{
+  "wineguide101": {
+    "url": "https://wineguide101.com",
+    "token": "paste-the-64-char-token-from-Settings-IA-MCP-Bridge"
+  },
+  "emotio": {
+    "url": "https://emotio.co.uk",
+    "token": "each-site-gets-its-own-token"
+  }
+}
