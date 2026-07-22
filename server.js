@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -126,6 +127,11 @@ function buildMcpServer() {
 
 const app = express();
 app.set("trust proxy", 1); // behind reverse proxy
+app.disable("x-powered-by");
+// Security headers (HSTS, CSP, X-Frame-Options, nosniff, etc.).
+// The consent page uses an inline <style> block, which Helmet's default CSP
+// permits for styles; no scripts are used anywhere.
+app.use(helmet());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 
