@@ -22,7 +22,20 @@ const randomToken = () => crypto.randomBytes(32).toString("hex");
 const now = () => Math.floor(Date.now() / 1000);
 
 class JsonStore {
-  constructor(file) {
+  /**
+   * @param {string} baseDir Operator-configured data directory (DATA_DIR env
+   *   var, set at deploy time — never derived from request input).
+   * @param {string} name    Hard-coded filename constant at every call site.
+   */
+  constructor(baseDir, name) {
+    // Containment guard: the store file must be a plain filename that
+    // resolves to a direct child of the data directory. Rejects path
+    // traversal ("../"), nested paths and anything outside baseDir.
+    const base = path.resolve(baseDir);
+    const file = path.resolve(base, name);
+    if (name.includes("..") || file !== path.join(base, path.basename(name))) {
+      throw new Error(`Invalid store file path: ${name}`);
+    }
     this.file = file;
     this.data = {};
     try {
@@ -60,8 +73,8 @@ export class BridgeOAuthProvider {
     this.accessKey = accessKey;
     this.tokenTtl = tokenTtlSeconds;
     this.refreshTtl = refreshTtlSeconds;
-    this.clients = new JsonStore(dataFile(dataDir, "oauth-clients.json"));
-    this.tokens = new JsonStore(dataFile(dataDir, "oauth-tokens.json")); // keyed by sha256(token)
+    this.clients = new JsonStore(dataDir, "oauth-clients.json");
+    this.tokens = new JsonStore(dataDir, "oauth-tokens.json"); // keyed by sha256(token)
     this.codes = new Map(); // in-memory: codes are short-lived
     // HMAC key for signing the consent form payload, persisted so a restart
     // mid-authorization doesn't invalidate the form.
