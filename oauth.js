@@ -52,22 +52,6 @@ class JsonStore {
   }
 }
 
-/**
- * Join a fixed, hard-coded filename onto the operator-configured data
- * directory. `dataDir` comes exclusively from the DATA_DIR environment
- * variable set at deploy time (never from request input), and `name` is a
- * literal constant at every call site. The containment check below makes
- * that contract explicit and guards against misconfiguration.
- */
-function dataFile(dataDir, name) {
-  const base = path.resolve(dataDir);
-  const resolved = path.resolve(base, name);
-  if (resolved !== path.join(base, path.basename(name))) {
-    throw new Error(`Refusing to use path outside the data directory: ${name}`);
-  }
-  return resolved;
-}
-
 export class BridgeOAuthProvider {
   constructor({ dataDir, accessKey, tokenTtlSeconds, refreshTtlSeconds }) {
     this.accessKey = accessKey;
@@ -78,12 +62,12 @@ export class BridgeOAuthProvider {
     this.codes = new Map(); // in-memory: codes are short-lived
     // HMAC key for signing the consent form payload, persisted so a restart
     // mid-authorization doesn't invalidate the form.
-    const keyFile = dataFile(dataDir, "consent-hmac.key");
-    if (!fs.existsSync(keyFile)) {
-      fs.mkdirSync(path.resolve(dataDir), { recursive: true });
-      fs.writeFileSync(keyFile, randomToken(), { mode: 0o600 });
+    this.consent = new JsonStore(dataDir, "consent.json");
+    if (!this.consent.data.hmacKey) {
+      this.consent.data.hmacKey = randomToken();
+      this.consent.save();
     }
-    this.hmacKey = fs.readFileSync(keyFile, "utf8").trim();
+    this.hmacKey = this.consent.data.hmacKey;
   }
 
   /* ---- clients store (used by SDK registration handler) ---- */
